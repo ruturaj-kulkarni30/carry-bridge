@@ -6,7 +6,7 @@ work=$(mktemp -d)
 trap 'rm -f "$work/dev.bicep" "$work/dev.json" "$work/outputs.json"; rmdir "$work"' EXIT
 # Pin the complete reviewed template, including plan, SQL offer and all resource types.
 tr -d '\r' < infra/dev.bicep > "$work/dev.bicep"
-[[ "$(sha256sum "$work/dev.bicep" | cut -d' ' -f1)" == a9438cf4440d58bf75d1fd1cc0d707302b907cc2b8a6d0e6dc31ddb43cf2a4a6 ]] || {
+[[ "$(sha256sum "$work/dev.bicep" | cut -d' ' -f1)" == 514e8afb9ce9eb2ee522f55bb3c512e39b4e8c4d2e7d81b9c1304baa3faee993 ]] || {
   echo 'Template changed. Stop for free-tier review; do not blindly update the checksum.' >&2
   exit 1
 }

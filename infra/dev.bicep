@@ -63,7 +63,7 @@ resource db 'Microsoft.Sql/servers/databases@2023-08-01' = {
     useFreeLimit: true
     freeLimitExhaustionBehavior: 'AutoPause'
     autoPauseDelay: 60
-    minCapacity: 0.5
+    minCapacity: json('0.5')
     maxSizeBytes: 34359738368
     requestedBackupStorageRedundancy: 'Local'
   }
