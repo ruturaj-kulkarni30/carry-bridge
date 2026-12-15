@@ -1,0 +1,34 @@
+.tripboard .parcel-form {display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;max-width:38rem;padding:1rem;margin-top:.75rem;border:1px solid #c9d9cf;border-radius:14px;background:#f7faf8}
+.parcel-form label {display:grid;gap:.45rem;font-weight:650}
+.parcel-form .weight-field {display:flex;align-items:center;width:min(100%,14rem);border:1px solid #8da799;border-radius:9px;background:white;overflow:hidden}
+.parcel-form .weight-field input {min-width:0;width:100%;margin:0;padding:.65rem;border:none;background:transparent;font:inherit}
+.parcel-form .weight-field b {padding:0 .8rem;color:#355347}
+.parcel-form textarea {box-sizing:border-box;width:100%;min-height:6rem;max-height:14rem;overflow-y:auto;resize:none;padding:.75rem;border:1px solid #8da799;border-radius:9px;background:white;font:inherit;font-weight:400;line-height:1.55}
+.parcel-form :is(textarea,.weight-field):focus-within {outline:2px solid #14634f;outline-offset:2px}
+.parcel-form button {justify-self:start}
+.parcel-form small {color:#465a50;font-weight:400}
+.parcel-items {white-space:pre-wrap;overflow-wrap:anywhere}
+.tripboard article.flight-card {max-width:48rem;border:1px solid #ccdcd7;border-radius:18px;padding:clamp(1rem,3vw,1.75rem);color:#183d37;box-shadow:0 3px 14px #183d370c}
+.flight-heading,.flight-route,.flight-facts {display:flex;align-items:center;gap:1rem}
+.flight-heading {justify-content:space-between;flex-wrap:wrap;font-size:.85rem;color:#40615a}
+.flight-heading span {letter-spacing:.13em;font-weight:750;font-size:.7rem}
+.flight-card .flight-route {margin:1.4rem 0;font-size:clamp(1.35rem,3vw,1.9rem);line-height:1.2}
+.flight-route span {display:grid;min-width:0;gap:.22rem}
+.flight-route small {font-size:.86rem;color:#4f6863;font-weight:450}
+.flight-route i {font-style:normal;color:#4f756b}
+.flight-facts {flex-wrap:wrap;align-items:start;padding:1rem 0;border-block:1px solid #dce5e2;margin:0 0 .85rem;gap:.85rem 2rem}
+.flight-facts dt {font-size:.8rem;color:#526960}
+.flight-facts dd {font-weight:650;margin:.2rem 0 0}
+.flight-card .parcel-form {max-width:none;padding:clamp(.85rem,2vw,1.35rem);gap:1.15rem}
+.parcel-intro h4 {margin:0 0 .25rem;font-size:1.05rem}
+.parcel-form .weight-field {display:grid;grid-template-columns:minmax(0,1fr) max-content}
+.parcel-form .weight-field b {white-space:nowrap;overflow-wrap:normal}
+.parcel-editor {display:grid;gap:.35rem;min-width:0}
+.editor-box {background:white;border:1px solid #8da799;border-radius:9px;overflow:hidden}
+.editor-box>span {display:block;background:#edf3f1;border-bottom:1px solid #d5e0dc;padding:.15rem .55rem}
+.shell .parcel-form .editor-box button.neutral:not([aria-label]) {background:transparent;color:#34594e;margin:0}
+.parcel-form .editor-box textarea {display:block;border:0;border-radius:0}
+.editor-box:focus-within {outline:2px solid #14634f;outline-offset:2px}
+.flight-card details:not([open]) summary::after {content:'＋'}
+.flight-card details[open] summary::after {content:'−'}
+@media(max-width:420px){.flight-card .flight-route {gap:.6rem}.flight-card .flight-facts {gap:.75rem 1.15rem}}

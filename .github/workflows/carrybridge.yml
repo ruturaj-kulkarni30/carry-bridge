@@ -1,0 +1,42 @@
+name: CarryBridge CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build React, test .NET and package CarryBridge
+        run: |
+          out="$RUNNER_TEMP/publish"
+          set -euo pipefail
+          npm --prefix frontend ci
+          npm --prefix frontend run build
+          dotnet restore CarryBridge.sln
+          dotnet test CarryBridge.sln -c Release --no-restore
+          dotnet publish backend/CarryBridge.Api/CarryBridge.Api.csproj -c Release --no-restore -o "$out"
+          test -s "$out/wwwroot/index.html"
+          test -s "$out/CarryBridge.Api.dll"
+          (cd "$out" && zip -qr ../CarryBridge.zip . -x 'appsettings.Development.json')
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: CarryBridge
+          path: ${{ runner.temp }}/CarryBridge.zip
+          retention-days: 2
+          if-no-files-found: error

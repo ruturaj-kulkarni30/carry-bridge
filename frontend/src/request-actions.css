@@ -1,0 +1,22 @@
+.shell {--button-font:.875rem;--button-height:2.5em;--positive:#14634f;--negative:#a73046;--info:#354fa1;--neutral:#465568}
+.shell .action-row,.shell .request-actions {display:flex;align-items:center;gap:12px;max-width:100%;min-width:0;overflow-x:auto;padding:6px 4px;margin:8px 0}
+.shell button:not([aria-label="Your profile"]):not([aria-label="Back to trips"]), .shell summary {display:inline-flex;align-items:center;justify-content:center;gap:.42em;flex:0 0 auto;width:auto;min-height:var(--button-height);margin:4px 0;padding:.4em .85em;border:0;border-radius:999px;font:inherit;font-size:var(--button-font);font-weight:650;line-height:1.2;text-decoration:none;color:white;background:var(--positive);cursor:pointer}
+.shell .action-row button,.shell .request-actions button {white-space:nowrap}
+.shell button:is(.reject,.negative):not([aria-label]),.shell button.negative[aria-expanded] {background:var(--negative)}
+.shell button:is(.chat,.info,.secondary):not([aria-label]),.shell summary {background:var(--info)}
+.shell button.neutral:not([aria-label]) {background:var(--neutral)}
+.shell button.google:not([aria-label]) {background:white;color:#183a32;border:1px solid #728579}
+.shell :is(button,summary):hover:not(:disabled) {filter:brightness(.92)}
+.shell :is(button,summary):focus-visible {outline:2px solid #152a43;outline-offset:2px}
+.shell button:disabled {opacity:.55;cursor:not-allowed}
+.shell summary::-webkit-details-marker {display:none}
+.shell .action-row:empty {display:none}
+.shell button:is([aria-label="Your profile"],[aria-label="Back to trips"]) {
+  font-size:var(--button-font);
+  /* The two legacy controls set dimensions inline. */
+  width:var(--button-height) !important;height:var(--button-height) !important;
+}
+.shell button svg {width:1.12em;height:1.12em}
+.shell button[aria-label="Back to trips"] svg {width:1.35em;height:1.35em}
+.shell button .google-g {font-size:1.12em}
+@media (pointer:coarse) {.shell {--button-height:max(2.5em,44px)}}

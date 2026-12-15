@@ -1,0 +1,9 @@
+**/node_modules/
+**/bin/
+**/obj/
+backend/CarryBridge.Api/wwwroot/
+.env
+*.user
+*.pfx
+*.pem
+*.log

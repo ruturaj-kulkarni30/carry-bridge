@@ -1,0 +1,15 @@
+.dash h1 { overflow-wrap:anywhere; }
+.dash h2 { font-size:20px; margin-top:32px; }
+.activity { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+.activity div { background:#e8eee3; padding:18px; border-radius:12px; }
+.activity dt { margin:0 0 8px; color:#4b6355; }
+.activity dd { font-weight:650; }
+.dash details { border-bottom:1px solid #cfd9cc; padding:15px 0; }
+.dash summary { cursor:pointer; font-weight:600; }
+.dash details p { line-height:1.65; color:#51665a; }
+.tripform {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:12px;padding:18px;background:#fff;border:1px solid #d6dfd3;border-radius:12px}
+.tripform label {display:grid;gap:4px;font-size:.85rem}
+.tripform input,.tripform select {min-width:0;padding:9px;border:1px solid #aabaae;border-radius:5px;font:inherit}
+.tripform h3,.tripform p,.tripform button {grid-column:1/-1;margin:0}
+.tripboard article {background:white;padding:18px;margin:12px 0;border-radius:10px;overflow-wrap:anywhere}
+.tripboard article button {display:block}

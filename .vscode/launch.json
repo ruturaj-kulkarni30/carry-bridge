@@ -1,0 +1,1 @@
+{"version":"0.2.0","configurations":[{"name":"Debug CarryBridge API","type":"dotnet","request":"launch","projectPath":"${workspaceFolder}/backend/CarryBridge.Api/CarryBridge.Api.csproj","launchSettingsProfile":"https"}]}
