@@ -1,0 +1,30 @@
+trigger: none
+pr: none
+parameters:
+  - name: mode
+    type: string
+    values: [preview, apply]
+    default: preview
+  - name: confirmation
+    type: string
+    default: NOT-CONFIRMED
+pool:
+  vmImage: ubuntu-24.04
+steps:
+  - checkout: self
+    persistCredentials: false
+  - task: AzureCLI@2
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'), eq(variables['Build.Reason'], 'Manual'))
+    inputs:
+      azureSubscription: sc-carrybridge-dev
+      scriptType: bash
+      scriptLocation: inlineScript
+      inlineScript: |
+        set -e
+        az bicep build --file infra/dev.bicep --stdout > /dev/null
+        bash infra/run.sh "$MODE" "$CONFIRM"
+    env:
+      MODE: ${{ parameters.mode }}
+      CONFIRM: ${{ parameters.confirmation }}
+      SQL_ADMIN_ID: $(SQL_ADMIN_ID)
+      SQL_ADMIN_LOGIN: $(SQL_ADMIN_LOGIN)

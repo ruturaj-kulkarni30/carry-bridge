@@ -1,0 +1,38 @@
+name: CarryBridge Azure infrastructure
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [preview, apply]
+        default: preview
+        required: true
+        description: Preview first; apply provisions Azure resources
+      confirmation:
+        description: Type CREATE-DEV for apply only
+        required: false
+permissions:
+  contents: read
+  id-token: write
+concurrency: carrybridge-dev-infra
+jobs:
+  infra:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: az bicep build --file infra/dev.bicep --stdout > /dev/null
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: bash infra/run.sh "$MODE" "$CONFIRM"
+        env:
+          MODE: ${{ inputs.mode }}
+          CONFIRM: ${{ inputs.confirmation }}
+          SQL_ADMIN_ID: ${{ vars.SQL_ADMIN_ID }}
+          SQL_ADMIN_LOGIN: ${{ vars.SQL_ADMIN_LOGIN }}
