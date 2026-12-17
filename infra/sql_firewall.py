@@ -45,6 +45,23 @@ def plan(ips, rows):
         raise SystemExit("Conservative 256-rule limit exceeded. Review existing rules.")
     return missing
 
+def stale(ips, rows):
+    # The exact naming convention is reserved for CarryBridge, including legacy rules.
+    result = set()
+    for row in rows:
+        ip = row["startIpAddress"]
+        if ip in ips or ip != row["endIpAddress"] or row["name"] != name(ip):
+            continue
+        address = ipaddress.IPv4Address(ip)
+        if address.is_global and not address.is_multicast:
+            result.add(ip)
+    return result
+
+def remove(ip):
+    subprocess.run(["az", "sql", "server", "firewall-rule", "delete",
+                    "-g", rg, "-s", server, "-n", name(ip),
+                    "--only-show-errors", "-o", "none"], check=True)
+
 def run(mode):
     if mode == "preview":
         resources = az("resource","list","--query","[].name")
@@ -54,21 +71,22 @@ def run(mode):
     ips = targets()
     rows = rules()
     missing = plan(ips, rows)
+    obsolete = stale(ips, rows)
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
         def report(msg):
             print(msg, flush=True)
             print(msg, file=summary, flush=True)
         report(f"### {app} → {server} (server-wide SQL firewall)")
-        report(f"Target IPv4: {len(ips)} | Already exact: {len(ips)-len(missing)} | To add: {len(missing)} | Existing rules: {len(rows)}")
+        report(f"Target IPv4: {len(ips)} | Already exact: {len(ips)-len(missing)} | To add: {len(missing)} | To remove: {len(obsolete)} | Existing rules: {len(rows)}")
         for r in rows:
             if r["startIpAddress"] == "0.0.0.0" and r["endIpAddress"] == "0.0.0.0":
                 report("**Warning:** Allow Azure services is already enabled. Review manually.")
-            if r["name"].lower().startswith(prefix) and r["startIpAddress"] not in ips:
-                report("Review old rule (left unchanged): " + str(ipaddress.IPv4Address(r["startIpAddress"])))
         for ip in missing:
             report(f"- Add single IP: {ip}")
-        if not missing:
-            report("No additions needed.")
+        for ip in sorted(obsolete):
+            report(f"- Remove stale rule: {name(ip)} ({ip})")
+        if not missing and not obsolete:
+            report("No changes needed.")
             return
         if mode == "preview":
             report("Preview only. No firewall changes made.")
@@ -80,12 +98,28 @@ def run(mode):
                "--start-ip-address",ip,"--end-ip-address",ip,"--query","name")
         for attempt in range(5):
             if not plan(ips, rules()):
+                break
+            time.sleep(5)
+        else:
+            raise SystemExit("Required rules not verified. No cleanup attempted.")
+        for ip in sorted(obsolete):
+            # Recheck both the live address lists and the rule before each deletion.
+            if targets() != ips:
+                raise SystemExit("Outbound addresses changed. Stopping cleanup; rerun preview.")
+            live = rules()
+            if plan(ips, live) or ip not in stale(ips, live):
+                raise SystemExit("Firewall changed during synchronization. Rerun preview.")
+            remove(ip)
+            report(f"Deleted {name(ip)} (restore as single IP {ip} if needed).")
+        for attempt in range(5):
+            live = rules()
+            if not plan(ips, live) and not stale(ips, live):
                 if targets() != ips:
-                    raise SystemExit("App addresses changed. Preview again.")
-                report(f"Verified all {len(ips)} targeted addresses.")
+                    raise SystemExit("App addresses changed. Rerun preview.")
+                report(f"Verified {len(ips)} targeted addresses; removed {len(obsolete)} stale rules.")
                 return
             time.sleep(5)
-        raise SystemExit("Rules not yet verified. Preview again before retrying.")
+        raise SystemExit("Final firewall verification failed. Review rules and rerun preview.")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
