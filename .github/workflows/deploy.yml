@@ -34,9 +34,14 @@ jobs:
         run: |
           set -euo pipefail
           test "$(unzip -p CarryBridge.zip revision.txt)" = "$GITHUB_SHA"
-          test "$(az appservice plan show -g "$RG" -n asp-carrybridge-dev --query sku.name -o tsv)" = F1
-          site=$(az webapp show -g "$RG" -n "$APP")
-          jq -e '.httpsOnly and (.identity.principalId != null) and (.serverFarmId | ascii_downcase | endswith("/asp-carrybridge-dev"))' <<< "$site"
+          plan=$(az appservice plan show -g "$RG" -n asp-carrybridge-dev -o json)
+          jq -e '.sku.name == "F1"' <<< "$plan" >/dev/null || { echo "::error::Expected F1 plan"; exit 1; }
+          expected=$(jq -er '.id | strings | select(length > 0)' <<< "$plan") || { echo "::error::Missing expected plan ID"; exit 1; }
+          site=$(az webapp show -g "$RG" -n "$APP" -o json)
+          jq -e '.httpsOnly == true' <<< "$site" >/dev/null || { echo "::error::HTTPS Only must be enabled"; exit 1; }
+          jq -e '.identity.principalId | strings | select(length > 0)' <<< "$site" >/dev/null || { echo "::error::Missing managed identity"; exit 1; }
+          actual=$(jq -er '(.appServicePlanId // .serverFarmId) | strings | select(length > 0)' <<< "$site") || { echo "::error::Web app plan ID missing or invalid"; exit 1; }
+          [[ "${actual,,}" == "${expected,,}" ]] || { echo "::error::App is not on the expected CarryBridge plan"; exit 1; }
           host=$(jq -er '.defaultHostName' <<< "$site")
           echo "SITE_HOST=$host" >> "$GITHUB_ENV"
           names=$(az webapp config appsettings list -g "$RG" -n "$APP" --query '[].name' -o tsv)
