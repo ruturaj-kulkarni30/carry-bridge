@@ -9,15 +9,23 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Data.SqlClient;
 
 var builder = WebApplication.CreateBuilder(args);
-// Deliberate deployment gate: this starter is not production hardened.
-if (!builder.Environment.IsDevelopment())
-    throw new InvalidOperationException("Local-development starter only. Complete docs/PRIVACY-AND-SECURITY.md before deployment.");
+var local = builder.Environment.IsDevelopment();
+var azureHost = Environment.GetEnvironmentVariable("WEBSITE_HOSTNAME");
+if (!local)
+{
+    if (!builder.Environment.IsProduction() || string.IsNullOrEmpty(azureHost) ||
+        !azureHost.EndsWith(".azurewebsites.net", StringComparison.OrdinalIgnoreCase))
+        throw new InvalidOperationException("Expected Azure App Service with its default hostname.");
+    builder.Configuration["AllowedHosts"] = azureHost;
+}
 var connection = builder.Configuration.GetConnectionString("Default");
 if (string.IsNullOrWhiteSpace(connection))
     throw new InvalidOperationException("Set ConnectionStrings:Default using dotnet user-secrets. See README.md.");
 var google = builder.Configuration.GetSection("Authentication:Google");
 var configured = !string.IsNullOrWhiteSpace(google["ClientId"]) && !string.IsNullOrWhiteSpace(google["ClientSecret"]);
-builder.Services.AddDbContext<AppDb>(o => o.UseSqlServer(connection));
+if (!local && (!configured || new SqlConnectionStringBuilder(connection).Authentication != SqlAuthenticationMethod.ActiveDirectoryManagedIdentity))
+    throw new InvalidOperationException("Configure Google credentials and SQL Managed Identity in App Service.");
+builder.Services.AddDbContext<AppDb>(o => o.UseSqlServer(connection, sql => sql.CommandTimeout(90)));
 builder.Services.AddOpenApi();
 builder.Services.AddAuthorization();
 builder.Services.AddAntiforgery(o =>
@@ -108,6 +116,23 @@ if (configured)
     });
 
 var app = builder.Build();
+var revisionPath = Path.Combine(app.Environment.ContentRootPath, "revision.txt");
+var revision = File.Exists(revisionPath) ? File.ReadAllText(revisionPath).Trim() : "local";
+if (!local)
+{
+    // The existing App Service enforces HTTPS at its TLS termination boundary.
+    app.Use(async (context, next) =>
+    {
+        if (!string.Equals(context.Request.Host.Host, azureHost, StringComparison.OrdinalIgnoreCase))
+        {
+            context.Response.StatusCode = 400;
+            return;
+        }
+        context.Request.Scheme = "https";
+        context.Request.Host = new HostString(azureHost!);
+        await next();
+    });
+}
 app.UseExceptionHandler(error => error.Run(async c =>
 {
     c.Response.StatusCode = 500;
@@ -141,10 +166,10 @@ app.Use(async (c, next) =>
     }
     await next();
 });
-app.MapOpenApi();
+if (local) app.MapOpenApi();
 app.MapTrips();
 app.MapBookings();
-app.MapGet("/api/v1/status", () => new { googleConfigured = configured, environment = "local-development" });
+app.MapGet("/api/v1/status", () => new { googleConfigured = configured, environment = local ? "local-development" : "azure", revision });
 app.MapGet("/api/v1/auth/csrf", (HttpContext c, IAntiforgery csrf) =>
     Results.Ok(new { token = csrf.GetAndStoreTokens(c).RequestToken }));
 app.MapPost("/api/v1/auth/google", () => configured
@@ -180,7 +205,8 @@ app.MapDelete("/api/v1/me", async (HttpContext c, AppDb db) =>
 }).RequireAuthorization();
 app.MapMethods("/api/{**path}", ["GET", "POST", "PUT", "PATCH", "DELETE"], () => Results.NotFound());
 app.MapFallbackToFile("index.html");
-// Fresh local databases only. Replace with reviewed EF migrations before schema evolution/production.
+// Azure schema is installed separately by the database administrator.
+if (local)
 using (var scope = app.Services.CreateScope())
 {
     var db=scope.ServiceProvider.GetRequiredService<AppDb>();

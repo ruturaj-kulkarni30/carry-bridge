@@ -1,0 +1,60 @@
+name: CarryBridge Deploy Azure Dev
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: carrybridge-dev-infra
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/carrybridge.yml
+  deploy:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      APP: cb-dev-jeaij7ywh7exw
+      RG: rg-carrybridge-dev
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: CarryBridge
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Verify target and required setting names
+        run: |
+          set -euo pipefail
+          test "$(unzip -p CarryBridge.zip revision.txt)" = "$GITHUB_SHA"
+          test "$(az appservice plan show -g "$RG" -n asp-carrybridge-dev --query sku.name -o tsv)" = F1
+          site=$(az webapp show -g "$RG" -n "$APP")
+          jq -e '.httpsOnly and (.identity.principalId != null) and (.serverFarmId | ascii_downcase | endswith("/asp-carrybridge-dev"))' <<< "$site"
+          host=$(jq -er '.defaultHostName' <<< "$site")
+          echo "SITE_HOST=$host" >> "$GITHUB_ENV"
+          names=$(az webapp config appsettings list -g "$RG" -n "$APP" --query '[].name' -o tsv)
+          for key in ConnectionStrings__Default Authentication__Google__ClientId Authentication__Google__ClientSecret; do
+            grep -Fxq "$key" <<< "$names" || { echo "Missing App Service setting: $key"; exit 1; }
+          done
+      - uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.APP }}
+          package: CarryBridge.zip
+      - name: Verify deployed revision and React page
+        run: |
+          set -euo pipefail
+          for n in {1..18}; do
+            if curl -fsS --max-time 10 "https://$SITE_HOST/api/v1/status" |
+              jq -e --arg rev "$GITHUB_SHA" '.revision == $rev and .environment == "azure" and .googleConfigured == true' &&
+              curl -fsS --max-time 10 "https://$SITE_HOST/" | grep -F 'id="root"' > /dev/null; then
+              echo "Published https://$SITE_HOST/" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Check App Service Log stream and configuration."
+          exit 1

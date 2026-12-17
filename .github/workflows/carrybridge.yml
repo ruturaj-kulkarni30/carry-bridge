@@ -1,5 +1,6 @@
 name: CarryBridge CI
 on:
+  workflow_call:
   push:
     branches: [main]
   pull_request:
@@ -32,6 +33,7 @@ jobs:
           dotnet publish backend/CarryBridge.Api/CarryBridge.Api.csproj -c Release --no-restore -o "$out"
           test -s "$out/wwwroot/index.html"
           test -s "$out/CarryBridge.Api.dll"
+          echo "$GITHUB_SHA" > "$out/revision.txt"
           (cd "$out" && zip -qr ../CarryBridge.zip . -x 'appsettings.Development.json')
       - uses: actions/upload-artifact@v4
         if: github.ref == 'refs/heads/main'
