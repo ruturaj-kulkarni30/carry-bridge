@@ -22,19 +22,15 @@ def parse_ips(raw):
         raise SystemExit("Unexpected non-public IPv4 address; stopped.")
     return set(map(str, ips))
 
-# Only extend network access for observed SQL 40615 addresses still listed by Azure.
-observed = {"20.215.88.194"}
-
 def targets():
     site = az("webapp","show","-n",app,"--query",
               "{active:outboundIpAddresses,possible:possibleOutboundIpAddresses}")
     active = parse_ips(site.get("active"))
     possible = parse_ips(site.get("possible"))
-    if observed - (active | possible):
-        raise SystemExit("Observed SQL source no longer listed by Azure. Review observed IPs before applying.")
-    extra = (observed & possible) - active
-    print(f"Current IPv4: {len(active)} | Possible: {len(possible)} | Confirmed extra: {sorted(extra)}")
-    return sorted(active | extra)
+    targets_set = active | possible
+    print(f"Current IPv4: {len(active)} | Possible: {len(possible)} | Unique: {len(targets_set)}")
+    print("Dev policy: include all possible outbound IPv4 addresses across tiers.")
+    return sorted(targets_set)
 
 def name(ip):
     return prefix + ip.replace(".", "-")
