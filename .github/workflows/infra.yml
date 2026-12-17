@@ -7,7 +7,7 @@ on:
         options: [preview, apply]
         default: preview
         required: true
-        description: Preview first; apply provisions Azure resources
+        description: Apply provisions resources and adds missing App Service SQL firewall rules
       confirmation:
         description: Type CREATE-DEV for apply only
         required: false
@@ -36,3 +36,7 @@ jobs:
           CONFIRM: ${{ inputs.confirmation }}
           SQL_ADMIN_ID: ${{ vars.SQL_ADMIN_ID }}
           SQL_ADMIN_LOGIN: ${{ vars.SQL_ADMIN_LOGIN }}
+      - name: Preview or apply SQL firewall rules
+        env:
+          MODE: ${{ inputs.mode }}
+        run: python3 infra/sql_firewall.py "$MODE"

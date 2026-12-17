@@ -11,7 +11,7 @@ jobs:
   deploy:
     needs: package
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     permissions:
       contents: read
       id-token: write
@@ -19,6 +19,9 @@ jobs:
       APP: cb-dev-jeaij7ywh7exw
       RG: rg-carrybridge-dev
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: CarryBridge
@@ -40,6 +43,8 @@ jobs:
           for key in ConnectionStrings__Default Authentication__Google__ClientId Authentication__Google__ClientSecret; do
             grep -Fxq "$key" <<< "$names" || { echo "Missing App Service setting: $key"; exit 1; }
           done
+      - name: Add and verify missing App Service SQL firewall rules
+        run: python3 infra/sql_firewall.py apply
       - uses: azure/webapps-deploy@v3
         with:
           app-name: ${{ env.APP }}
